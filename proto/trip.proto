@@ -32,7 +32,7 @@ message GetTripRequest {
 
 message GetTripResponse {
     string id = 1;
-    Trip Trip = 2;
+    Trip trip = 2;
 }
 
 service TripService {
