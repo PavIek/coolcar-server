@@ -2,9 +2,9 @@
 // versions:
 // - protoc-gen-go-grpc v1.5.1
 // - protoc             v5.29.3
-// source: trip.proto
+// source: rental.proto
 
-package trippb
+package rentalpb
 
 import (
 	context "context"
@@ -19,14 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TripService_GetTrip_FullMethodName = "/coolcar.TripService/GetTrip"
+	TripService_CreateTrip_FullMethodName = "/rental.v1.TripService/CreateTrip"
 )
 
 // TripServiceClient is the client API for TripService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type TripServiceClient interface {
-	GetTrip(ctx context.Context, in *GetTripRequest, opts ...grpc.CallOption) (*GetTripResponse, error)
+	CreateTrip(ctx context.Context, in *CreateTripRequest, opts ...grpc.CallOption) (*CreateTripResponse, error)
 }
 
 type tripServiceClient struct {
@@ -37,10 +37,10 @@ func NewTripServiceClient(cc grpc.ClientConnInterface) TripServiceClient {
 	return &tripServiceClient{cc}
 }
 
-func (c *tripServiceClient) GetTrip(ctx context.Context, in *GetTripRequest, opts ...grpc.CallOption) (*GetTripResponse, error) {
+func (c *tripServiceClient) CreateTrip(ctx context.Context, in *CreateTripRequest, opts ...grpc.CallOption) (*CreateTripResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetTripResponse)
-	err := c.cc.Invoke(ctx, TripService_GetTrip_FullMethodName, in, out, cOpts...)
+	out := new(CreateTripResponse)
+	err := c.cc.Invoke(ctx, TripService_CreateTrip_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +51,7 @@ func (c *tripServiceClient) GetTrip(ctx context.Context, in *GetTripRequest, opt
 // All implementations should embed UnimplementedTripServiceServer
 // for forward compatibility.
 type TripServiceServer interface {
-	GetTrip(context.Context, *GetTripRequest) (*GetTripResponse, error)
+	CreateTrip(context.Context, *CreateTripRequest) (*CreateTripResponse, error)
 }
 
 // UnimplementedTripServiceServer should be embedded to have
@@ -61,8 +61,8 @@ type TripServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedTripServiceServer struct{}
 
-func (UnimplementedTripServiceServer) GetTrip(context.Context, *GetTripRequest) (*GetTripResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetTrip not implemented")
+func (UnimplementedTripServiceServer) CreateTrip(context.Context, *CreateTripRequest) (*CreateTripResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateTrip not implemented")
 }
 func (UnimplementedTripServiceServer) testEmbeddedByValue() {}
 
@@ -84,20 +84,20 @@ func RegisterTripServiceServer(s grpc.ServiceRegistrar, srv TripServiceServer) {
 	s.RegisterService(&TripService_ServiceDesc, srv)
 }
 
-func _TripService_GetTrip_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetTripRequest)
+func _TripService_CreateTrip_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateTripRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TripServiceServer).GetTrip(ctx, in)
+		return srv.(TripServiceServer).CreateTrip(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TripService_GetTrip_FullMethodName,
+		FullMethod: TripService_CreateTrip_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TripServiceServer).GetTrip(ctx, req.(*GetTripRequest))
+		return srv.(TripServiceServer).CreateTrip(ctx, req.(*CreateTripRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -106,14 +106,14 @@ func _TripService_GetTrip_Handler(srv interface{}, ctx context.Context, dec func
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var TripService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "coolcar.TripService",
+	ServiceName: "rental.v1.TripService",
 	HandlerType: (*TripServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "GetTrip",
-			Handler:    _TripService_GetTrip_Handler,
+			MethodName: "CreateTrip",
+			Handler:    _TripService_CreateTrip_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "trip.proto",
+	Metadata: "rental.proto",
 }
