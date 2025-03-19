@@ -2,23 +2,19 @@ package dao
 
 import (
 	"context"
-	mgo "coolcar/shared/mongo"
+	"coolcar/shared/id"
+	mgutil "coolcar/shared/mongo"
+	"coolcar/shared/mongo/objid"
 	mongotesting "coolcar/shared/mongo/testing"
 	"os"
 	"testing"
-	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-var mongoURI string
-
 func TestResolveAccountID(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	client, err := mongo.Connect(options.Client().ApplyURI(mongoURI))
+	ctx := context.Background()
+	client, err := mongotesting.NewClient()
 	if err != nil {
 		t.Fatalf("cannot connect mongodb: %v", err)
 	}
@@ -30,20 +26,18 @@ func TestResolveAccountID(t *testing.T) {
 	m := NewMongo(client.Database("coolcar"))
 	_, err = m.col.InsertMany(ctx, []interface{}{
 		bson.M{
-			mgo.IDField: mustObjID("67d3adbe7df947a40e2d162b"),
-			openIDField: "openid_1",
+			mgutil.IDFieldName: objid.MustFromID(id.AccountID("67d3adbe7df947a40e2d162b")),
+			openIDField:        "openid_1",
 		},
 		bson.M{
-			mgo.IDField: mustObjID("67d3adbe7df947a40e2d163b"),
-			openIDField: "openid_2",
+			mgutil.IDFieldName: objid.MustFromID(id.AccountID("67d3adbe7df947a40e2d163b")),
+			openIDField:        "openid_2",
 		},
 	})
 	if err != nil {
 		t.Fatalf("cannot insert initial values: %v", err)
 	}
-	m.newObjID = func() bson.ObjectID {
-		return mustObjID("67d3adbe7df947a40e2d164b")
-	}
+	mgutil.NewObjIDWithValue(id.AccountID("67d3adbe7df947a40e2d164b"))
 
 	cases := []struct {
 		name   string
@@ -73,21 +67,13 @@ func TestResolveAccountID(t *testing.T) {
 			if err != nil {
 				t.Errorf("faild resolve account id for %q: %v", cc.openID, err)
 			}
-			if id != cc.want {
+			if id.String() != cc.want {
 				t.Errorf("resolve account id: want: %q, got: %q", cc.want, id)
 			}
 		})
 	}
 }
 
-func mustObjID(hex string) bson.ObjectID {
-	objID, err := bson.ObjectIDFromHex(hex)
-	if err != nil {
-		panic(err)
-	}
-	return objID
-}
-
 func TestMain(m *testing.M) {
-	os.Exit(mongotesting.RunWithMongoInDocker(m, &mongoURI))
+	os.Exit(mongotesting.RunWithMongoInDocker(m))
 }
