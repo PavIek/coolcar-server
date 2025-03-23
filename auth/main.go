@@ -13,19 +13,28 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/namsral/flag"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 )
 
+var addr = flag.String("addr", ":8081", "address to listen")
+var mongoURI = flag.String("mongo_uri", "mongodb://cool:12345678@localhost:27017/coolcar?readPreference=primary&replicaSet=rs0", "mongo uri")
+var privateKeyFile = flag.String("private_key_file", "auth/private.key", "private key file")
+var wechatAppID = flag.String("wechat_app_id", "<APPID>", "wechat app id")
+var wechatAppSecret = flag.String("wechat_app_secret", "<APPSERET>", "wechat app secret")
+
 func main() {
+	flag.Parse()
+
 	logger, err := server.NewZapLogger()
 	if err != nil {
 		log.Fatalf("cannot create logger: %v", err)
 	}
 
-	mongoClient, err := mongo.Connect(options.Client().ApplyURI("mongodb://cool:12345678@localhost:27017/coolcar?readPreference=primary&replicaSet=rs0"))
+	mongoClient, err := mongo.Connect(options.Client().ApplyURI(*mongoURI))
 	if err != nil {
 		logger.Fatal("cannot connect mongodb", zap.Error(err))
 	}
@@ -35,7 +44,7 @@ func main() {
 		}
 	}()
 
-	pkBytes, err := os.ReadFile("auth/private.key")
+	pkBytes, err := os.ReadFile(*privateKeyFile)
 	if err != nil {
 		logger.Fatal("cannot read private key", zap.Error(err))
 	}
@@ -46,17 +55,17 @@ func main() {
 
 	logger.Sugar().Fatal(server.RunGRPCServer(&server.GRPCConfig{
 		Name:   "auth",
-		Addr:   ":8081",
+		Addr:   *addr,
 		Logger: logger,
 		RegisterFunc: func(s *grpc.Server) {
 			authpb.RegisterAuthServiceServer(s, &auth.Service{
 				OpenIDResolver: &wechat.Service{
-					AppID:     "wxc944ef7402f613b7",
-					AppSecret: "7b9e0f49b643fca7c7346e44ce330692",
+					AppID:     *wechatAppID,
+					AppSecret: *wechatAppSecret,
 				},
 				Mongo:          dao.NewMongo(mongoClient.Database("coolcar")),
 				Logger:         logger,
-				TokenExpire:    10 * time.Second,
+				TokenExpire:    2 * time.Hour,
 				TokenGenerator: token.NewJWTTokenGen("coolcar/auth", privKey),
 			})
 		},

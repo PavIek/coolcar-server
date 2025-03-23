@@ -3,10 +3,15 @@ package main
 import (
 	"context"
 	authpb "coolcar/auth/api/gen/v1"
+	carpb "coolcar/car/api/gen/v1"
 	rentalpb "coolcar/rental/api/gen/v1"
+	"coolcar/shared/auth"
 	"coolcar/shared/server"
 	"log"
 	"net/http"
+	"net/textproto"
+
+	"github.com/namsral/flag"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
@@ -14,7 +19,15 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
+var addr = flag.String("addr", ":8080", "address to listen")
+var authAddr = flag.String("auth_addr", "localhost:8081", "address for auth service")
+var tripAddr = flag.String("trip_addr", "localhost:8082", "address for trip service")
+var profileAddr = flag.String("profile_addr", "localhost:8082", "address for profile service")
+var carAddr = flag.String("car_addr", "localhost:8084", "address for car service")
+
 func main() {
+	flag.Parse()
+
 	lg, err := server.NewZapLogger()
 	if err != nil {
 		log.Fatalf("cannot create zap logger: %v", err)
@@ -30,7 +43,12 @@ func main() {
 				UseProtoNames:  true,
 			},
 		},
-	))
+	), runtime.WithIncomingHeaderMatcher(func(key string) (string, bool) {
+		if key == textproto.CanonicalMIMEHeaderKey(runtime.MetadataHeaderPrefix+auth.ImpersonateAccountHeader) {
+			return "", false
+		}
+		return runtime.DefaultHeaderMatcher(key)
+	}))
 
 	serverConfigs := []struct {
 		name         string
@@ -39,18 +57,23 @@ func main() {
 	}{
 		{
 			name:         "auth",
-			addr:         "localhost:8081",
+			addr:         *authAddr,
 			registerFunc: authpb.RegisterAuthServiceHandlerFromEndpoint,
 		},
 		{
 			name:         "trip",
-			addr:         "localhost:8082",
+			addr:         *tripAddr,
 			registerFunc: rentalpb.RegisterTripServiceHandlerFromEndpoint,
 		},
 		{
 			name:         "profile",
-			addr:         "localhost:8082",
+			addr:         *profileAddr,
 			registerFunc: rentalpb.RegisterProfileServiceHandlerFromEndpoint,
+		},
+		{
+			name:         "car",
+			addr:         *carAddr,
+			registerFunc: carpb.RegisterCarServiceHandlerFromEndpoint,
 		},
 	}
 
@@ -60,7 +83,6 @@ func main() {
 			lg.Sugar().Fatalf("cannot register service %s: %v", s.name, err)
 		}
 	}
-	addr := ":8080"
-	lg.Sugar().Infof("grpc gateway started at %s", addr)
-	lg.Sugar().Fatal(http.ListenAndServe(addr, mux))
+	lg.Sugar().Infof("grpc gateway started at %s", *addr)
+	lg.Sugar().Fatal(http.ListenAndServe(*addr, mux))
 }
