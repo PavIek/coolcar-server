@@ -8,6 +8,7 @@ import (
 	"coolcar/auth/token"
 	"coolcar/auth/wechat"
 	"coolcar/shared/server"
+	"fmt"
 	"log"
 	"os"
 	"time"
@@ -28,6 +29,8 @@ var wechatAppSecret = flag.String("wechat_app_secret", "<APPSERET>", "wechat app
 
 func main() {
 	flag.Parse()
+
+	fmt.Println("mongo_uri", *mongoURI)
 
 	logger, err := server.NewZapLogger()
 	if err != nil {
@@ -65,7 +68,7 @@ func main() {
 				},
 				Mongo:          dao.NewMongo(mongoClient.Database("coolcar")),
 				Logger:         logger,
-				TokenExpire:    2 * time.Hour,
+				TokenExpire:    time.Hour,
 				TokenGenerator: token.NewJWTTokenGen("coolcar/auth", privKey),
 			})
 		},
